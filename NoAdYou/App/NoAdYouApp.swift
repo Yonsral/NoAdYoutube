@@ -35,7 +35,7 @@ struct NoAdYouApp: App {
             try session.setCategory(
                 .playback,
                 mode: .moviePlayback,
-                options: [.allowAirPlay, .allowBluetoothA2DP]
+                options: []
             )
             try session.setActive(true)
         } catch {

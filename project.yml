@@ -18,6 +18,8 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: NoAdYou
+        excludes:
+          - App/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.personal.noadyou

@@ -25,6 +25,7 @@ jobs:
 
       - name: Build iOS app (unsigned)
         run: |
+          set -o pipefail
           xcodebuild \
             -project NoAdYou.xcodeproj \
             -scheme NoAdYou \
@@ -34,7 +35,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee xcodebuild.log
+
+      - name: Publish error log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          grep -E "(error:|fatal error:|BUILD FAILED)" -C 3 xcodebuild.log | tail -n 150 > build-error.txt || tail -n 150 xcodebuild.log > build-error.txt
+          gh release delete build-error --yes || true
+          gh release create build-error build-error.txt --prerelease --title "Latest Build Error" --notes "Auto-uploaded build error log"
 
       - name: Package IPA
         run: |

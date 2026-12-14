@@ -23,16 +23,6 @@ final class OfflinePlayerManager: ObservableObject {
         observePlayerState()
     }
 
-    deinit {
-        if let observer = timeObserver {
-            player.removeTimeObserver(observer)
-        }
-        if let endObserver {
-            NotificationCenter.default.removeObserver(endObserver)
-        }
-        rateObserver?.invalidate()
-    }
-
     func play(_ video: DownloadedVideo, using manager: DownloadManager, presentSheet: Bool = true) {
         self.downloadManager = manager
         NoAdYouApp.configureAudioSession()
@@ -93,9 +83,11 @@ final class OfflinePlayerManager: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] notification in
-            guard let item = notification.object as? AVPlayerItem else { return }
+            let objectID = (notification.object as AnyObject?).map { ObjectIdentifier($0) }
             Task { @MainActor in
-                guard let self, item == self.player.currentItem else { return }
+                guard let self,
+                      let currentItem = self.player.currentItem,
+                      objectID == ObjectIdentifier(currentItem) else { return }
                 if self.loopEnabled {
                     self.player.seek(to: .zero)
                     self.player.play()
@@ -156,8 +148,9 @@ final class OfflinePlayerManager: ObservableObject {
         commandCenter.skipForwardCommand.preferredIntervals = [15]
         commandCenter.skipForwardCommand.addTarget { [weak self] event in
             guard let skipEvent = event as? MPSkipIntervalCommandEvent else { return .commandFailed }
+            let interval = skipEvent.interval
             Task { @MainActor in
-                self?.seek(by: skipEvent.interval)
+                self?.seek(by: interval)
             }
             return .success
         }
@@ -166,8 +159,9 @@ final class OfflinePlayerManager: ObservableObject {
         commandCenter.skipBackwardCommand.preferredIntervals = [15]
         commandCenter.skipBackwardCommand.addTarget { [weak self] event in
             guard let skipEvent = event as? MPSkipIntervalCommandEvent else { return .commandFailed }
+            let interval = skipEvent.interval
             Task { @MainActor in
-                self?.seek(by: -skipEvent.interval)
+                self?.seek(by: -interval)
             }
             return .success
         }
@@ -175,9 +169,10 @@ final class OfflinePlayerManager: ObservableObject {
         commandCenter.changePlaybackPositionCommand.isEnabled = true
         commandCenter.changePlaybackPositionCommand.addTarget { [weak self] event in
             guard let posEvent = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            let positionTime = posEvent.positionTime
             Task { @MainActor in
-                let target = CMTime(seconds: posEvent.positionTime, preferredTimescale: 600)
-                await self?.player.seek(to: target)
+                let target = CMTime(seconds: positionTime, preferredTimescale: 600)
+                self?.player.seek(to: target)
                 self?.refreshNowPlayingElapsedTime()
             }
             return .success
