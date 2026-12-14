@@ -1,0 +1,60 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Unsigned IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build iOS app (unsigned)
+        run: |
+          xcodebuild \
+            -project NoAdYou.xcodeproj \
+            -scheme NoAdYou \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/NoAdYou.app dist/Payload/
+          cd dist
+          zip -r NoAdYou.ipa Payload
+
+      - name: Upload NoAdYou.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoAdYou-ipa
+          path: dist/NoAdYou.ipa
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" dist/NoAdYou.ipa \
+            --title "NoAdYou $TAG" \
+            --notes "Unsigned iOS build (${{ github.sha }}). Tải NoAdYou.ipa và cài bằng Sideloadly / AltStore."
