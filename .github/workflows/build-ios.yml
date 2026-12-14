@@ -64,6 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          gh release delete build-error --yes || true
           TAG="v1.0.${{ github.run_number }}"
           gh release create "$TAG" dist/NoAdYou.ipa \
             --title "NoAdYou $TAG" \

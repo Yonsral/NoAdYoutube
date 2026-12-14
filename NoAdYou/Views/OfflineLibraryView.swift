@@ -198,7 +198,7 @@ private struct ActiveDownloadRow: View {
                 Spacer()
                 Button(action: onAction) {
                     Image(systemName: item.isFailed ? "xmark.circle" : "stop.circle.fill")
-                        .foregroundStyle(item.isFailed ? .secondary : .red)
+                        .foregroundStyle(item.isFailed ? Color.secondary : Color.red)
                 }
                 .buttonStyle(.plain)
             }

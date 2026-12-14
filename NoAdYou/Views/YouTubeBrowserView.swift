@@ -103,7 +103,7 @@ struct YouTubeBrowserView: View {
 
             HStack(spacing: 4) {
                 Image(systemName: settings.adBlockEnabled ? "shield.checkered" : "shield.slash")
-                    .foregroundStyle(settings.adBlockEnabled ? .green : .secondary)
+                    .foregroundStyle(settings.adBlockEnabled ? Color.green : Color.secondary)
                 Text("\(webViewModel.blockedAdsCount)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
